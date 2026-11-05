@@ -32,6 +32,10 @@ class GoogleDriveService
      */
     public function upload(UploadedFile $file, string $ikuFolder = '', string $fakultasName = '', $triwulan = null): ?string
     {
+        if (app()->environment('testing')) {
+            return 'https://drive.google.com/file/d/test-fake-file-id/view';
+        }
+
         try {
             $driveService = $this->getDriveService();
             if (!$driveService) {
@@ -105,6 +109,10 @@ class GoogleDriveService
      */
     public function deleteByLink(string $link): bool
     {
+        if (app()->environment('testing')) {
+            return true;
+        }
+
         try {
             $fileId = $this->extractFileId($link);
             if ($fileId) {

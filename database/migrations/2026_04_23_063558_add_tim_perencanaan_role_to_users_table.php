@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'user', 'TimKerjaSama', 'TimKeuangan', 'TimPerencanaan') NOT NULL DEFAULT 'user'");
+            if (DB::getDriverName() === 'mysql') {
+                DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'user', 'TimKerjaSama', 'TimKeuangan', 'TimPerencanaan') NOT NULL DEFAULT 'user'");
+            }
         });
     }
 
@@ -22,7 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'user', 'TimKerjaSama', 'TimKeuangan') NOT NULL DEFAULT 'user'");
+            if (DB::getDriverName() === 'mysql') {
+                DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'user', 'TimKerjaSama', 'TimKeuangan') NOT NULL DEFAULT 'user'");
+            }
         });
     }
 };
