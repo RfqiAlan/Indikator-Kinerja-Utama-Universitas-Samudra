@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Iku1Aee;
+use App\Models\Iku1Sub1;
 use App\Models\Iku2LulusanBekerja;
 use App\Models\Iku3KegiatanMahasiswa;
 use App\Models\Iku4RekognisiDosen;
@@ -55,6 +56,7 @@ class RekapIkuExport implements WithMultipleSheets
 
         $sheets = [
             new Iku1Sheet($this->fakultas, $this->tahunAkademik, $this->triwulan),
+            new Iku1Sub1Sheet($this->fakultas, $this->tahunAkademik, $this->triwulan),
             new Iku2Sheet($this->fakultas, $this->tahunAkademik, $this->triwulan),
             new Iku3Sheet($this->fakultas, $this->tahunAkademik, $this->triwulan),
             new Iku4Sheet($this->fakultas, $this->tahunAkademik, $this->triwulan),
@@ -124,6 +126,7 @@ abstract class BaseIkuSheet implements FromCollection, WithTitle, WithHeadings, 
     protected function getFakultasName(?string $kode): string
     {
         if (!$kode) return 'Semua Fakultas';
+        if ($kode === 'universitas') return 'Universitas';
         $fak = \App\Models\Fakultas::findByKode($kode);
         return $fak ? $fak->nama : $kode;
     }
@@ -139,7 +142,7 @@ class Iku1Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Program Studi', 'Jenjang', 'Total Mahasiswa', 'Lulus Tepat Waktu', 'AEE Realisasi (%)', 'Tingkat Pencapaian (%)', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Program Studi', 'Jenjang', 'Total Mahasiswa', 'Lulus Tepat Waktu', 'AEE Realisasi (%)', 'Tingkat Pencapaian (%)', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -155,12 +158,56 @@ class Iku1Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->program_studi ?? '-',
                 $item->jenjang,
                 $item->total_mahasiswa_aktif,
                 $item->jumlah_lulus_tepat_waktu,
                 number_format($item->aee_realisasi, 2),
                 number_format($item->tingkat_pencapaian, 2),
+                is_array($item->lampiran_link) ? implode("\n", $item->lampiran_link) : ($item->lampiran_link ?? '-'),
+            ];
+        });
+    }
+}
+
+// IKU 1.1 Sheet
+class Iku1Sub1Sheet extends BaseIkuSheet
+{
+    public function title(): string
+    {
+        return 'IKU 1.1 - Mahasiswa S2 S3 Asing';
+    }
+
+    public function headings(): array
+    {
+        return ['Fakultas', 'Triwulan', 'Tahun', 'Total Mahasiswa Aktif', 'Mahasiswa S2', 'Mahasiswa S3', 'Mahasiswa Internasional', '% S2', '% S2 & S3', '% S3', '% Internasional', 'Keterangan', 'Link Bukti Pendukung'];
+    }
+
+    public function collection(): Collection
+    {
+        $query = Iku1Sub1::where('tahun_akademik', $this->tahunAkademik);
+        if ($this->triwulan && $this->triwulan !== 'Semua') {
+            $query->where('triwulan', $this->triwulan);
+        }
+        if ($this->fakultas) {
+            $query->where('fakultas', $this->fakultas);
+        }
+
+        return $query->get()->map(function ($item) {
+            return [
+                $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
+                $item->tahun_akademik,
+                $item->total_mahasiswa_aktif,
+                $item->mahasiswa_aktif_s2,
+                $item->mahasiswa_aktif_s3,
+                $item->mahasiswa_internasional,
+                number_format($item->persentase_s2, 2),
+                number_format($item->persentase_s2_s3, 2),
+                number_format($item->persentase_s3, 2),
+                number_format($item->persentase_internasional, 2),
+                $item->keterangan ?? '-',
                 is_array($item->lampiran_link) ? implode("\n", $item->lampiran_link) : ($item->lampiran_link ?? '-'),
             ];
         });
@@ -177,7 +224,7 @@ class Iku2Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Program Studi', 'Total Lulusan', 'Bekerja', 'Studi Lanjut', 'Wirausaha', 'Persentase IKU2 (%)', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Program Studi', 'Total Lulusan', 'Bekerja', 'Studi Lanjut', 'Wirausaha', 'Persentase IKU2 (%)', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -193,6 +240,7 @@ class Iku2Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->program_studi ?? '-',
                 $item->total_lulusan,
                 $item->total_bekerja ?? 0,
@@ -215,7 +263,7 @@ class Iku3Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Program Studi', 'Total Mahasiswa', 'MBKM', 'Magang', 'Penelitian', 'Persentase (%)', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Program Studi', 'Total Mahasiswa', 'Magang', 'Riset', 'Pertukaran', 'KKN', 'Lomba', 'Total Berkegiatan', 'Skor Berbobot', 'Persentase (%)', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -231,15 +279,28 @@ class Iku3Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->program_studi ?? '-',
                 $item->total_mahasiswa ?? 0,
-                $item->jumlah_mbkm ?? 0,
-                $item->jumlah_magang ?? 0,
-                $item->jumlah_penelitian ?? 0,
+                $this->jumlahkan($item, 'magang_'),
+                $this->jumlahkan($item, 'riset_'),
+                $this->jumlahkan($item, 'pertukaran_'),
+                $this->jumlahkan($item, 'kkn_'),
+                $this->jumlahkan($item, 'lomba_'),
+                $item->total_berkegiatan,
+                $item->skor_bobot_kegiatan,
                 number_format($item->persentase_iku3 ?? 0, 2),
                 is_array($item->lampiran_link) ? implode("\n", $item->lampiran_link) : ($item->lampiran_link ?? '-'),
             ];
         });
+    }
+
+    /** Jumlah semua kolom dengan awalan tertentu, misalnya magang_kurang_5 + magang_6_10 + magang_lebih_10. */
+    private function jumlahkan(Iku3KegiatanMahasiswa $item, string $awalan): int
+    {
+        return collect($item->getAttributes())
+            ->filter(fn ($nilai, $kolom) => str_starts_with($kolom, $awalan))
+            ->sum();
     }
 }
 
@@ -254,7 +315,7 @@ class Iku4Sheet extends BaseIkuSheet
     public function headings(): array
     {
         return [
-            'Fakultas',
+            'Fakultas', 'Triwulan',
             'Tahun Akademik',
             'Total Dosen PT',
             'Dosen dgn Rekognisi',
@@ -265,7 +326,7 @@ class Iku4Sheet extends BaseIkuSheet
             'Total Dosen Tetap PT',
             'Dosen Lulusan S3',
             '% S3',
-            'Nilai IKU 4 (Rata-rata)',
+            'Capaian IKU 4 (% Rekognisi)',
             'Keterangan',
             'Link Bukti Pendukung'
         ];
@@ -284,6 +345,7 @@ class Iku4Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->total_dosen_pt,
                 $item->total_dosen_rekognisi,
@@ -312,7 +374,7 @@ class Iku5Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Tahun', 'Total Kerja Sama PT', 'Karya Tulis Ilmiah', 'Karya Terapan', 'Karya Seni', 'Persentase IKU5 (%)', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Tahun', 'Total Kerja Sama PT', 'Karya Tulis Ilmiah', 'Karya Terapan', 'Karya Seni', 'Persentase IKU5 (%)', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -328,6 +390,7 @@ class Iku5Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->total_kerjasama_pt ?? 0,
                 $item->karya_tulis_ilmiah ?? 0,
@@ -350,7 +413,7 @@ class Iku6Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Tahun', 'Total Publikasi', 'Q1', 'Q2', 'Q3', 'Q4', 'Prosiding (Scopus/WoS)', 'Kolaborasi', 'Skor Publikasi', 'Capaian (%)', 'Keterangan', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Tahun', 'Total Publikasi', 'Top Tier', 'Q1', 'Q2', 'Q3', 'Q4', 'Prosiding (Scopus/WoS)', 'Kolaborasi', 'Skor Publikasi', 'Capaian (%)', 'Keterangan', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -366,8 +429,10 @@ class Iku6Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->total_publikasi,
+                $item->publikasi_top_tier,
                 $item->publikasi_q1,
                 $item->publikasi_q2,
                 $item->publikasi_q3,
@@ -393,7 +458,7 @@ class Iku7Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Tahun', 'Total Program', 'SDG 1', 'SDG 4', 'SDG 5', 'SDG 13', 'SDG 17', 'Pendidikan', 'Penelitian', 'PKM', 'Kerjasama', 'Kebijakan', 'Total Program SDGs', 'Capaian (%)', 'Keterangan', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Tahun', 'Total Program', 'SDG 1', 'SDG 4', 'SDG 5', 'SDG 13', 'SDG 17', 'Pendidikan', 'Penelitian', 'PKM', 'Kerjasama', 'Kebijakan', 'Total Program SDGs', 'Capaian (%)', 'Keterangan', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -409,6 +474,7 @@ class Iku7Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->total_program,
                 $item->sdg_1,
@@ -440,7 +506,7 @@ class Iku8Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Nama SDM', 'Jabatan', 'Lingkup', 'Tahun', 'Keterangan', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Tahun', 'Total SDM', 'Tim Penyusun', 'Narasumber', 'Kontributor Regulasi', 'Total Terlibat', 'Capaian (%)', 'Keterangan', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -456,10 +522,14 @@ class Iku8Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
-                $item->nama_sdm ?? '-',
-                $item->jabatan ?? '-',
-                $item->lingkup ?? '-',
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
+                $item->total_sdm,
+                $item->tim_penyusun,
+                $item->narasumber,
+                $item->kontributor_regulasi,
+                $item->total_terlibat,
+                number_format($item->persentase_iku8 ?? 0, 2),
                 $item->keterangan ?? '-',
                 is_array($item->lampiran_link) ? implode("\n", $item->lampiran_link) : ($item->lampiran_link ?? '-'),
             ];
@@ -477,7 +547,7 @@ class Iku9Sheet extends BaseIkuSheet
     public function headings(): array
     {
         return [
-            'Fakultas', 'Tahun',
+            'Fakultas', 'Triwulan', 'Tahun',
             'Total Pendapatan', 'Total Aset',
             '9.1 Non-UKT (%)', '9.2 Pendapatan/Aset (%)',
             '9.3 DIPA/APBN (%)', '9.4 Industri (%)', '9.5 Dana Abadi/Aset (%)',
@@ -499,6 +569,7 @@ class Iku9Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 number_format($item->total_pendapatan ?? 0, 0, ',', '.'),
                 number_format($item->total_aset ?? 0, 0, ',', '.'),
@@ -529,7 +600,7 @@ class Iku10Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Status ZI', 'Level', 'Tanggal Penetapan', 'Tahun', 'Keterangan', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Nama Unit', 'Status ZI', 'Tanggal Penetapan', 'Tahun', 'Keterangan', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -545,9 +616,10 @@ class Iku10Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
-                $item->status ?? '-',
-                $item->level ?? '-',
-                $item->tanggal_penetapan ?? '-',
+                'TW ' . $item->triwulan,
+                $item->nama_unit,
+                $item->status_label,
+                $item->tanggal_penetapan?->format('d/m/Y') ?? '-',
                 $item->tahun_akademik,
                 $item->keterangan ?? '-',
                 is_array($item->lampiran_link) ? implode("\n", $item->lampiran_link) : ($item->lampiran_link ?? '-'),
@@ -567,7 +639,7 @@ class Iku11Sheet extends BaseIkuSheet
     public function headings(): array
     {
         return [
-            'Fakultas', 'Tahun',
+            'Fakultas', 'Triwulan', 'Tahun',
             'Opini Audit', 'Nilai SAKIP', 'Predikat SAKIP',
             'Plagiarisme', 'Fabrikasi', 'Falsifikasi', 'Penyalahgunaan', 'Etika Publikasi', 'Total Pelanggaran',
             'Kegiatan Direncanakan', 'Kegiatan Terlaksana', 'Persentase Pencegahan (%)',
@@ -588,6 +660,7 @@ class Iku11Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->opini_label ?? '-',
                 $item->nilai_sakip ?? '-',
@@ -619,7 +692,7 @@ class Iku12Sheet extends BaseIkuSheet
     public function headings(): array
     {
         return [
-            'Fakultas', 'Tahun',
+            'Fakultas', 'Triwulan', 'Tahun',
             'Ada Dokumen Perencanaan', 'Kesejahteraan Finansial', 'Kesejahteraan Non-Finansial',
             'Sesuai Standar UMP', 'Ada Indikator Kinerja', 'Ditetapkan Pimpinan', 'Terintegrasi Renstra',
             'Status Validasi', 'Keterangan', 'Link Bukti Pendukung'
@@ -639,6 +712,7 @@ class Iku12Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->ada_dokumen_perencanaan ? 'Ya' : 'Tidak',
                 $item->memuat_kesejahteraan_finansial ? 'Ya' : 'Tidak',
@@ -665,7 +739,7 @@ class Iku13Sheet extends BaseIkuSheet
 
     public function headings(): array
     {
-        return ['Fakultas', 'Tahun', 'Keterangan', 'Link Bukti Pendukung'];
+        return ['Fakultas', 'Triwulan', 'Tahun', 'Keterangan', 'Link Bukti Pendukung'];
     }
 
     public function collection(): Collection
@@ -681,6 +755,7 @@ class Iku13Sheet extends BaseIkuSheet
         return $query->get()->map(function ($item) {
             return [
                 $this->getFakultasName($item->fakultas),
+                'TW ' . $item->triwulan,
                 $item->tahun_akademik,
                 $item->keterangan ?? '-',
                 is_array($item->lampiran_link) ? implode("\n", $item->lampiran_link) : ($item->lampiran_link ?? '-'),

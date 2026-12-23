@@ -45,10 +45,12 @@
             <div class="p-6">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="text-lg font-bold text-gray-900">Data {{ $ikuType }}</h3>
+                    @if(auth()->user()->isAdmin())
                     <a href="{{ route('user.iku.create', ['iku' => $ikuType]) }}"
                         class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
                         + Tambah Data
                     </a>
+                    @endif
                 </div>
 
                 <div class="overflow-x-auto">
@@ -70,9 +72,11 @@
                                 <th
                                     class="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase">
                                     Target (%)</th>
+                                @if(auth()->user()->isAdmin())
                                 <th
                                     class="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase">
                                     Aksi</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody class="font-sans antialiased bg-white dark:bg-slate-950 divide-y divide-gray-200">
@@ -102,6 +106,7 @@
                                             <span class="text-gray-400">-</span>
                                         @endif
                                     </td>
+                                    @if(auth()->user()->isAdmin())
                                     <td class="px-6 py-4 text-sm text-center">
                                         <div class="flex justify-center space-x-2">
                                             <a href="{{ route('user.iku.edit', $iku) }}"
@@ -128,6 +133,7 @@
                                             </form>
                                         </div>
                                     </td>
+                                    @endif
                                 </tr>
                             @empty
                                 <tr>
@@ -140,10 +146,12 @@
                                                 </path>
                                             </svg>
                                             <p>Belum ada data untuk {{ $ikuType }}</p>
+                                            @if(auth()->user()->isAdmin())
                                             <a href="{{ route('user.iku.create', ['iku' => $ikuType]) }}"
                                                 class="mt-4 text-blue-600 hover:text-blue-800 font-medium">
                                                 + Tambah Data Pertama
                                             </a>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

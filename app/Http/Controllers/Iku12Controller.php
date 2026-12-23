@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku12Request;
 use App\Models\Iku12KesejahteraanDosen;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku12Controller extends Controller
 {
+    use MengunggahLampiran;
+
     public function index(Request $request)
     {
         $tahunAkademik = $request->get('tahun', get_tahun_akademik());
         $triwulan = $request->get('triwulan');
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         
         $query = Iku12KesejahteraanDosen::where('tahun_akademik', $tahunAkademik)
             ->where('fakultas', $fakultas);
@@ -38,29 +41,16 @@ class Iku12Controller extends Controller
     public function create()
     {
         $tahunAkademik = get_tahun_akademik();
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
 
         return view('iku12.create', compact('tahunAkademik'));
     }
 
-    public function store(Request $request)
+    public function store(Iku12Request $request)
     {
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'ada_dokumen_perencanaan' => 'boolean',
-            'memuat_kesejahteraan_finansial' => 'boolean',
-            'memuat_kesejahteraan_non_finansial' => 'boolean',
-            'memenuhi_standar_penghasilan' => 'boolean',
-            'ada_indikator_kinerja' => 'boolean',
-            'ditetapkan_pimpinan' => 'boolean',
-            'terintegrasi_renstra' => 'boolean',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'required|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         $existing = Iku12KesejahteraanDosen::where('tahun_akademik', $validated['tahun_akademik'])
             ->where('triwulan', $validated['triwulan'])
             ->where('fakultas', $fakultas)
@@ -68,7 +58,7 @@ class Iku12Controller extends Controller
 
         if ($existing) {
             return redirect()->route('user.iku12.edit', $existing->id)
-                ->with('warning', 'Data IKU 12 untuk tahun ini sudah ada. Silakan edit data yang sudah ada.');
+                ->with('warning', 'Data IKU 12 untuk triwulan ini sudah ada. Silakan edit data yang sudah ada.');
         }
 
         // Convert checkboxes to boolean since unchecked checkboxes aren't sent in the request
@@ -88,21 +78,7 @@ class Iku12Controller extends Controller
 
         $validated['fakultas'] = $fakultas;
 
-        // Upload lampiran
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU12', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) {
-                    $links[] = $link;
-                }
-            }
-            if (!empty($links)) {
-                $validated['lampiran_link'] = $links;
-            }
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU12');
 
         Iku12KesejahteraanDosen::create($validated);
 
@@ -112,7 +88,7 @@ class Iku12Controller extends Controller
 
     public function edit(Iku12KesejahteraanDosen $iku12)
     {
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         if ($iku12->fakultas !== $fakultas) {
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }
@@ -120,20 +96,9 @@ class Iku12Controller extends Controller
         return view('iku12.edit', compact('iku12'));
     }
 
-    public function update(Request $request, Iku12KesejahteraanDosen $iku12)
+    public function update(Iku12Request $request, Iku12KesejahteraanDosen $iku12)
     {
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
-        if ($iku12->fakultas !== $fakultas) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
-
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'nullable|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
         $checkboxes = [
             'ada_dokumen_perencanaan',
@@ -149,19 +114,8 @@ class Iku12Controller extends Controller
             $validated[$field] = $request->has($field);
         }
 
-        // Upload lampiran
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku12->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU12', $fakultasNama, $validated['triwulan'] ?? $iku12->triwulan);
-                if ($link) {
-                    $newLinks[] = $link;
-                }
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU12', $iku12->lampiran_link);
         }
 
         $iku12->update($validated);
@@ -172,7 +126,7 @@ class Iku12Controller extends Controller
 
     public function destroy(Iku12KesejahteraanDosen $iku12)
     {
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         if ($iku12->fakultas !== $fakultas) {
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }

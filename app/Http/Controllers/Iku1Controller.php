@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku1Request;
 use App\Models\Iku1Aee;
 use App\Models\Prodi;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku1Controller extends Controller
 {
+    use MengunggahLampiran;
 
     private function resolveFakultas(?string $userFakultas, ?string $programStudi): ?string
     {
@@ -73,20 +75,9 @@ class Iku1Controller extends Controller
     /**
      * Store new IKU 1 data
      */
-    public function store(Request $request)
+    public function store(Iku1Request $request)
     {
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'program_studi' => 'required|string',
-            'total_mahasiswa_aktif' => 'required|integer|min:1',
-            'jumlah_lulus_tepat_waktu' => 'required|integer|min:0|lte:total_mahasiswa_aktif',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'required|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ], [
-            'jumlah_lulus_tepat_waktu.lte' => 'Jumlah lulus tepat waktu tidak boleh melebihi total mahasiswa aktif.',
-        ]);
+        $validated = $request->validated();
 
         $fakultas = auth()->user()->fakultas;
         
@@ -110,25 +101,9 @@ class Iku1Controller extends Controller
         $validated['aee_ideal'] = Iku1Aee::getAeeIdeal($validated['jenjang']);
         $validated['fakultas'] = $fakultas;
 
-        // Upload lampiran to Google Drive (folder per fakultas)
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU1', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) {
-                    $links[] = $link;
-                }
-            }
-            if (!empty($links)) {
-                $validated['lampiran_link'] = $links;
-            }
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU1');
 
         Iku1Aee::create($validated);
-
-        activity_log('create', 'Iku1Aee', null, "Menambah data IKU 1 AEE {$validated['jenjang']} tahun {$validated['tahun_akademik']}");
 
         return redirect()->route('user.iku1.index', ['tahun' => $validated['tahun_akademik']])
                          ->with('success', 'Data IKU 1 berhasil ditambahkan!');
@@ -150,23 +125,9 @@ class Iku1Controller extends Controller
     /**
      * Update IKU 1 data
      */
-    public function update(Request $request, Iku1Aee $iku1)
+    public function update(Iku1Request $request, Iku1Aee $iku1)
     {
-        // Ownership check
-        if ($iku1->fakultas !== auth()->user()->fakultas) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
-
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'program_studi' => 'required|string',
-            'jumlah_lulus_tepat_waktu' => 'required|integer|min:0',
-            'total_mahasiswa_aktif' => 'required|integer|min:1',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'nullable|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
         // Auto-lookup jenjang from Prodi
         $prodi = Prodi::where('kode', $validated['program_studi'])->first();
@@ -178,24 +139,11 @@ class Iku1Controller extends Controller
         $resolvedFakultas = $this->resolveFakultas(auth()->user()->fakultas, $validated['program_studi'] ?? $iku1->program_studi);
         $validated['fakultas'] = $resolvedFakultas ?? $iku1->fakultas;
 
-        // Upload lampiran to Google Drive (folder per fakultas)
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku1->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU1', $fakultasNama, $validated['triwulan'] ?? $iku1->triwulan);
-                if ($link) {
-                    $newLinks[] = $link;
-                }
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU1', $iku1->lampiran_link);
         }
 
         $iku1->update($validated);
-
-        activity_log('update', 'Iku1Aee', $iku1->id, "Mengupdate data IKU 1 AEE {$validated['jenjang']}");
 
         return redirect()->route('user.iku1.index', ['tahun' => $validated['tahun_akademik']])
                          ->with('success', 'Data IKU 1 berhasil diperbarui!');
@@ -212,8 +160,6 @@ class Iku1Controller extends Controller
         }
 
         $tahun = $iku1->tahun_akademik;
-        
-        activity_log('delete', 'Iku1Aee', $iku1->id, "Menghapus data IKU 1 AEE {$iku1->jenjang}");
         
         $iku1->delete();
 

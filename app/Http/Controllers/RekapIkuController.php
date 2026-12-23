@@ -20,43 +20,27 @@ use Illuminate\Support\Facades\Log;
 class RekapIkuController extends Controller
 {
     /**
-     * IKU definitions for sidebar
-     */
-    private $ikuDefinitions = [
-        'IKU 1' => ['title' => 'Lulusan Mendapat Pekerjaan Layak', 'desc' => 'Mendapat pekerjaan, wirausaha, atau lanjut studi'],
-        'IKU 2' => ['title' => 'Pengalaman Luar Kampus', 'desc' => 'Magang, proyek desa, mengajar, Pertukaran Mahasiswa, atau riset'],
-        'IKU 3' => ['title' => 'Dosen Berkegiatan Luar Kampus', 'desc' => 'Pengalaman industri atau mengajar di kampus lain'],
-        'IKU 4' => ['title' => 'Praktisi Mengajar di Kampus', 'desc' => 'Dosen/ahli dari luar mengajar di kampus'],
-        'IKU 5' => ['title' => 'Karya Dosen Digunakan Masyarakat', 'desc' => 'Riset, produk, atau sistem yang dimanfaatkan'],
-        'IKU 6' => ['title' => 'Kerjasama Mitra Kelas Dunia', 'desc' => 'Kolaborasi dengan industri atau universitas internasional'],
-        'IKU 7' => ['title' => 'Kelas Kolaboratif & Partisipatif', 'desc' => 'Pembelajaran berbasis studi kasus atau kelompok'],
-        'IKU 8' => ['title' => 'Standar Internasional', 'desc' => 'Memiliki akreditasi internasional'],
-        'IKU 9' => ['title' => 'Luaran Karya Mahasiswa', 'desc' => 'Karya ilmiah mahasiswa yang dipublikasikan/dipatenkan'],
-        'IKU 10' => ['title' => 'Luaran Penelitian/PkM', 'desc' => 'Hasil penelitian dan pengabdian yang dipublikasikan'],
-        'IKU 11' => ['title' => 'Kinerja Pendanaan', 'desc' => 'Pendanaan non-APBN per dosen tetap'],
-    ];
-
-    /**
      * Display a listing of the resource.
      */
     public function index()
     {
         $tahunAkademik = request()->get('tahun', get_tahun_akademik());
         $fakultas = auth()->user()->fakultas;
+        $unit = auth()->user()->unit_iku;
 
         $iku1Data = Iku1Aee::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
         $iku2Data = Iku2LulusanBekerja::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
         $iku3Data = Iku3KegiatanMahasiswa::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
         $iku4Data = Iku4RekognisiDosen::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
-        $iku5Data = Iku5LuaranKerjasama::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
+        $iku5Data = Iku5LuaranKerjasama::where('tahun_akademik', $tahunAkademik)->where('fakultas', $unit)->get();
         $iku6Data = Iku6Publikasi::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
         $iku7Data = Iku7Sdgs::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
         $iku8Data = Iku8SdmKebijakan::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
-        $iku9Data = Iku9Pendapatan::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
+        $iku9Data = Iku9Pendapatan::where('tahun_akademik', $tahunAkademik)->where('fakultas', $unit)->get();
         $iku10Data = Iku10ZonaIntegritas::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->get();
         $iku11Data = Iku11TataKelola::where('tahun_akademik', $tahunAkademik)->first();
-        $iku12Data = \App\Models\Iku12KesejahteraanDosen::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->first();
-        $iku13Data = \App\Models\Iku13KinerjaAnggaran::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas)->first();
+        $iku12Data = \App\Models\Iku12KesejahteraanDosen::where('tahun_akademik', $tahunAkademik)->where('fakultas', $unit)->orderByDesc('triwulan')->first();
+        $iku13Data = \App\Models\Iku13KinerjaAnggaran::where('tahun_akademik', $tahunAkademik)->where('fakultas', $unit)->first();
 
         // ----- IKU 2 aggregation (DB-level) -----
         $iku2q = Iku2LulusanBekerja::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas);
@@ -87,7 +71,7 @@ class RekapIkuController extends Controller
             : ($iku4TotalDosen > 0 ? ($iku4TotalRekognisi / $iku4TotalDosen) * 100 : 0);
 
         // ----- IKU 5 aggregation (DB-level) -----
-        $iku5q = Iku5LuaranKerjasama::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas);
+        $iku5q = Iku5LuaranKerjasama::where('tahun_akademik', $tahunAkademik)->where('fakultas', $unit);
         $iku5TotalDosen = $iku5q->sum('total_kerjasama_pt');
         $iku5TotalLuaran = $iku5q->sum('total_luaran');
         $iku5Percentage = $iku5Data->isEmpty()
@@ -119,7 +103,7 @@ class RekapIkuController extends Controller
             : ($iku8TotalSdm > 0 ? ($iku8TotalTerlibat / $iku8TotalSdm) * 100 : 0);
 
         // ----- IKU 9 aggregation (DB-level) -----
-        $iku9q = Iku9Pendapatan::where('tahun_akademik', $tahunAkademik)->where('fakultas', $fakultas);
+        $iku9q = Iku9Pendapatan::where('tahun_akademik', $tahunAkademik)->where('fakultas', $unit);
         $iku9TotalPendapatan = $iku9q->sum('total_pendapatan');
         $iku9TotalNonUkt = $iku9q->sum('pendapatan_non_mahasiswa');
         $iku9Percentage = $iku9Data->isEmpty()
@@ -168,7 +152,7 @@ class RekapIkuController extends Controller
         $ikuType = $request->query('iku', 'IKU 1');
         $ikus = RekapIku::where('jenis_iku', $ikuType)->get();
         $activeIku = $ikuType;
-        $ikuInfo = $this->ikuDefinitions[$ikuType] ?? ['title' => $ikuType, 'desc' => ''];
+        $ikuInfo = config('iku.daftar')[$ikuType] ?? ['title' => $ikuType, 'desc' => ''];
 
         return view('iku.filter', compact('ikus', 'activeIku', 'ikuType', 'ikuInfo'));
     }

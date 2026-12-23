@@ -45,8 +45,8 @@
         <!-- IKU 1 -->
         <div class="bg-white rounded-2xl shadow-sm p-6" data-aos="fade-up" data-aos-delay="100">
             <h2 class="text-xl font-bold text-slate-800 mb-4">IKU 1 - Angka Efisiensi Edukasi (AEE) per Jenjang</h2>
-            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-                @foreach(['D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3'] as $j)
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                @foreach(array_keys($iku1Rekap) as $j)
                 <div class="bg-slate-50 border border-slate-100 rounded-xl p-4 text-center">
                     <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Jenjang {{ $j }}</p>
                     <p class="text-2xl font-black {{ $iku1Rekap[$j]['total'] > 0 ? 'text-blue-600' : 'text-slate-400' }}">
@@ -203,11 +203,12 @@
             <div class="flex items-center gap-6">
                 <div class="flex-1 bg-teal-50/50 rounded-xl p-6 border border-teal-100 flex items-center justify-between">
                     <div>
-                        <p class="text-3xl font-black text-teal-700">Fakultas dengan Perencanaan Strategis (Tervalidasi / Pimpinan)</p>
+                        <p class="text-sm font-medium text-slate-600 mb-1">Perencanaan strategis tingkat universitas (ditetapkan pimpinan)</p>
+                        <p class="text-3xl font-black {{ $iku12Rekap['terpenuhi'] ? 'text-teal-700' : 'text-slate-400' }}">{{ $iku12Rekap['status'] }}</p>
                     </div>
-                    <div class="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center text-teal-600 shrink-0">
-                        <span class="text-2xl font-bold">{{ number_format($iku12Rekap['persen']) }}%</span>
-                    </div>
+                    @if($iku12Rekap['triwulan'])
+                        <span class="text-sm font-bold text-slate-600 shrink-0">Data TW {{ $iku12Rekap['triwulan'] }}</span>
+                    @endif
                 </div>
             </div>
         </div>
@@ -433,7 +434,7 @@
                     </div>
                     <div class="text-right">
                         <span class="text-xs text-slate-400">Rata-rata Nilai</span><br>
-                        <span class="text-xl font-bold text-slate-700">{{ number_format($iku11Rekap['avg_sakip'], 2) }}</span>
+                        <span class="text-xl font-bold text-slate-700">{{ $iku11Rekap['avg_sakip'] === null ? '-' : number_format($iku11Rekap['avg_sakip'], 2) }}</span>
                     </div>
                 </div>
                 <div class="bg-rose-50/50 p-5 rounded-xl border border-rose-100 flex justify-between items-center">

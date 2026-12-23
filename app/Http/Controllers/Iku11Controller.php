@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku11Request;
 use App\Models\Iku11TataKelola;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku11Controller extends Controller
 {
+    use MengunggahLampiran;
+
     public function index(Request $request)
     {
         $tahunAkademik = $request->get('tahun', get_tahun_akademik());
         $triwulan = $request->get('triwulan');
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         
         $query = Iku11TataKelola::where('tahun_akademik', $tahunAkademik)
             ->where('fakultas', $fakultas);
@@ -46,43 +49,17 @@ class Iku11Controller extends Controller
     public function create()
     {
         $tahunAkademik = get_tahun_akademik();
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
 
         $opiniOptions = Iku11TataKelola::OPINI_OPTIONS;
         return view('iku11.create', compact('tahunAkademik', 'opiniOptions'));
     }
 
-    public function store(Request $request)
+    public function store(Iku11Request $request)
     {
-        $validated = $request->validate([
-            'tahun_akademik'              => 'required|string',
-            'triwulan'                    => 'required|integer|between:1,4',
-            // IKU 11.1
-            'opini_audit'                 => 'nullable|in:wtp,wdp',
-            // IKU 11.2
-            'nilai_sakip'                 => 'nullable|numeric|min:0|max:100',
-            // IKU 11.3
-            'pelanggaran_plagiarisme'     => 'required|integer|min:0',
-            'pelanggaran_fabrikasi'       => 'required|integer|min:0',
-            'pelanggaran_falsifikasi'     => 'required|integer|min:0',
-            'pelanggaran_penyalahgunaan'  => 'required|integer|min:0',
-            'pelanggaran_etika_publikasi' => 'required|integer|min:0',
-            // IKU 11.4
-            'kegiatan_direncanakan'       => 'required|integer|min:0',
-            'kegiatan_terlaksana'         => 'required|integer|min:0',
-            'keterangan'                  => 'nullable|string',
-            'lampiran' => 'required|array',
-            'lampiran.*'                  => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
-        // Validasi: kegiatan terlaksana tidak boleh melebihi yang direncanakan
-        if ($validated['kegiatan_terlaksana'] > $validated['kegiatan_direncanakan'] && $validated['kegiatan_direncanakan'] > 0) {
-            return back()->withInput()->withErrors([
-                'kegiatan_terlaksana' => 'Kegiatan terlaksana (' . $validated['kegiatan_terlaksana'] . ') tidak boleh melebihi kegiatan direncanakan (' . $validated['kegiatan_direncanakan'] . ').'
-            ]);
-        }
-
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         $existing = Iku11TataKelola::where('tahun_akademik', $validated['tahun_akademik'])
             ->where('triwulan', $validated['triwulan'])
             ->where('fakultas', $fakultas)
@@ -90,26 +67,12 @@ class Iku11Controller extends Controller
 
         if ($existing) {
             return redirect()->route('user.iku11.edit', $existing->id)
-                ->with('warning', 'Data IKU 11 untuk tahun ini sudah ada. Silakan edit data yang sudah ada.');
+                ->with('warning', 'Data IKU 11 untuk triwulan ini sudah ada. Silakan edit data yang sudah ada.');
         }
 
         $validated['fakultas'] = $fakultas;
 
-        // Upload lampiran
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU11', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) {
-                    $links[] = $link;
-                }
-            }
-            if (!empty($links)) {
-                $validated['lampiran_link'] = $links;
-            }
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU11');
 
         Iku11TataKelola::create($validated);
 
@@ -119,7 +82,7 @@ class Iku11Controller extends Controller
 
     public function edit(Iku11TataKelola $iku11)
     {
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         if ($iku11->fakultas !== $fakultas) {
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }
@@ -128,49 +91,12 @@ class Iku11Controller extends Controller
         return view('iku11.edit', compact('iku11', 'opiniOptions'));
     }
 
-    public function update(Request $request, Iku11TataKelola $iku11)
+    public function update(Iku11Request $request, Iku11TataKelola $iku11)
     {
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
-        if ($iku11->fakultas !== $fakultas) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'tahun_akademik'              => 'required|string',
-            'triwulan'                    => 'required|integer|between:1,4',
-            'opini_audit'                 => 'nullable|in:wtp,wdp',
-            'nilai_sakip'                 => 'nullable|numeric|min:0|max:100',
-            'pelanggaran_plagiarisme'     => 'required|integer|min:0',
-            'pelanggaran_fabrikasi'       => 'required|integer|min:0',
-            'pelanggaran_falsifikasi'     => 'required|integer|min:0',
-            'pelanggaran_penyalahgunaan'  => 'required|integer|min:0',
-            'pelanggaran_etika_publikasi' => 'required|integer|min:0',
-            'kegiatan_direncanakan'       => 'required|integer|min:0',
-            'kegiatan_terlaksana'         => 'required|integer|min:0',
-            'keterangan'                  => 'nullable|string',
-            'lampiran'                    => 'nullable|array',
-            'lampiran.*'                  => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
-
-        if ($validated['kegiatan_terlaksana'] > $validated['kegiatan_direncanakan'] && $validated['kegiatan_direncanakan'] > 0) {
-            return back()->withInput()->withErrors([
-                'kegiatan_terlaksana' => 'Kegiatan terlaksana tidak boleh melebihi kegiatan direncanakan.'
-            ]);
-        }
-
-        // Upload lampiran
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku11->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU11', $fakultasNama, $validated['triwulan'] ?? $iku11->triwulan);
-                if ($link) {
-                    $newLinks[] = $link;
-                }
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU11', $iku11->lampiran_link);
         }
 
         $iku11->update($validated);
@@ -181,7 +107,7 @@ class Iku11Controller extends Controller
 
     public function destroy(Iku11TataKelola $iku11)
     {
-        $fakultas = auth()->user()->fakultas ?? 'universitas';
+        $fakultas = auth()->user()->unit_iku;
         if ($iku11->fakultas !== $fakultas) {
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }

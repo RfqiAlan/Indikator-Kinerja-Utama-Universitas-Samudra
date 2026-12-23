@@ -48,7 +48,7 @@
                         <div class="space-y-4">
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="ada_dokumen_perencanaan" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" name="ada_dokumen_perencanaan" value="1" {{ old('ada_dokumen_perencanaan') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Terdapat dokumen perencanaan resmi (Renstra/Rencana Induk SDM)</span>
@@ -58,7 +58,7 @@
 
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="memuat_kesejahteraan_finansial" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" name="memuat_kesejahteraan_finansial" value="1" {{ old('memuat_kesejahteraan_finansial') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Memuat Kesejahteraan Finansial</span>
@@ -68,7 +68,7 @@
 
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="memuat_kesejahteraan_non_finansial" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" name="memuat_kesejahteraan_non_finansial" value="1" {{ old('memuat_kesejahteraan_non_finansial') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Memuat Kesejahteraan Non-Finansial</span>
@@ -78,7 +78,7 @@
 
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="memenuhi_standar_penghasilan" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" name="memenuhi_standar_penghasilan" value="1" {{ old('memenuhi_standar_penghasilan') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Memenuhi Standar Penghasilan UMP</span>
@@ -97,7 +97,7 @@
                         <div class="space-y-4">
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-100 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="ada_indikator_kinerja" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-indigo-500">
+                                    <input type="checkbox" name="ada_indikator_kinerja" value="1" {{ old('ada_indikator_kinerja') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-indigo-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Perencanaan disertai indikator kinerja, target, dan horizon waktu</span>
@@ -106,7 +106,7 @@
 
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-100 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="terintegrasi_renstra" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-indigo-500">
+                                    <input type="checkbox" name="terintegrasi_renstra" value="1" {{ old('terintegrasi_renstra') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-indigo-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Terintegrasi dengan Renstra / RKAT</span>
@@ -115,7 +115,7 @@
 
                             <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:border-blue-100 hover:bg-blue-50/50 cursor-pointer transition-colors">
                                 <div class="flex items-center h-5 mt-0.5">
-                                    <input type="checkbox" name="ditetapkan_pimpinan" value="1" class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-indigo-500">
+                                    <input type="checkbox" name="ditetapkan_pimpinan" value="1" {{ old('ditetapkan_pimpinan') ? 'checked' : '' }} class="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-indigo-500">
                                 </div>
                                 <div>
                                     <span class="block text-sm font-bold text-slate-800">Ditetapkan Secara Resmi Oleh Pimpinan (SK)</span>

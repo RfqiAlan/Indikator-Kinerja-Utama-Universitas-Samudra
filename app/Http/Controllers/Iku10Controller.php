@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku10Request;
 use App\Models\Iku10ZonaIntegritas;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku10Controller extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    use MengunggahLampiran;
+
     public static function middleware(): array
     {
         return [
@@ -63,21 +66,9 @@ class Iku10Controller extends Controller implements \Illuminate\Routing\Controll
         return view('iku10.create', compact('tahunAkademik', 'statusOptions'));
     }
 
-    public function store(Request $request)
+    public function store(Iku10Request $request)
     {
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'nama_unit' => 'required|string',
-            'status' => 'required|in:diajukan,lolos_tpi,wbk,wbbm',
-            'tanggal_pengajuan' => 'nullable|date',
-            'tanggal_penetapan' => 'nullable|date',
-            'dokumen_lengkap' => 'boolean',
-            'terdaftar_kemenpan' => 'boolean',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'required|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
         $validated['dokumen_lengkap'] = $request->has('dokumen_lengkap');
         $validated['terdaftar_kemenpan'] = $request->has('terdaftar_kemenpan');
@@ -95,21 +86,7 @@ class Iku10Controller extends Controller implements \Illuminate\Routing\Controll
                 ->with('warning', 'Data IKU 10 untuk unit ini sudah ada. Silakan edit data yang sudah ada.');
         }
 
-        // Upload lampiran to Google Drive (folder per fakultas)
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU10', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) {
-                    $links[] = $link;
-                }
-            }
-            if (!empty($links)) {
-                $validated['lampiran_link'] = $links;
-            }
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU10');
 
         Iku10ZonaIntegritas::create($validated);
 
@@ -127,42 +104,15 @@ class Iku10Controller extends Controller implements \Illuminate\Routing\Controll
         return view('iku10.edit', compact('iku10', 'statusOptions'));
     }
 
-    public function update(Request $request, Iku10ZonaIntegritas $iku10)
+    public function update(Iku10Request $request, Iku10ZonaIntegritas $iku10)
     {
-        if ($iku10->fakultas !== auth()->user()->fakultas) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
-
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'nama_unit' => 'required|string',
-            'status' => 'required|in:diajukan,lolos_tpi,wbk,wbbm',
-            'tanggal_pengajuan' => 'nullable|date',
-            'tanggal_penetapan' => 'nullable|date',
-            'dokumen_lengkap' => 'boolean',
-            'terdaftar_kemenpan' => 'boolean',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'nullable|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
         $validated['dokumen_lengkap'] = $request->has('dokumen_lengkap');
         $validated['terdaftar_kemenpan'] = $request->has('terdaftar_kemenpan');
 
-        // Upload lampiran to Google Drive (folder per fakultas)
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku10->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU10', $fakultasNama, $validated['triwulan'] ?? $iku10->triwulan);
-                if ($link) {
-                    $newLinks[] = $link;
-                }
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU10', $iku10->lampiran_link);
         }
 
         $iku10->update($validated);

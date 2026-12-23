@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Iku5LuaranKerjasama extends Model
 {
-    use HasFactory, \App\Traits\EnforcesTriwulanLock;
+    use HasFactory, \App\Traits\EnforcesTriwulanLock, \App\Traits\MencatatAktivitas;
 
     protected $table = 'iku5_luaran_kerjasama';
 

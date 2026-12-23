@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class FakultasUserSeeder extends Seeder
 {
@@ -33,22 +34,22 @@ class FakultasUserSeeder extends Seeder
             ],
         ];
 
+        $hasil = [];
         foreach ($fakultasData as $kode => $data) {
-            User::updateOrCreate(
-                ['email' => $data['email']],
-                [
-                    'name' => $data['name'],
-                    'password' => Hash::make('password123'),
-                    'role' => 'user',
-                    'fakultas' => $kode,
-                ]
-            );
+            $user = User::firstOrNew(['email' => $data['email']]);
+            $user->fill(['name' => $data['name'], 'role' => 'user', 'fakultas' => $kode]);
+
+            // Password akun yang sudah ada tidak direset
+            $password = null;
+            if (!$user->exists) {
+                $password = config('iku.password_seeder') ?: Str::password(16);
+                $user->password = Hash::make($password);
+            }
+            $user->save();
+
+            $hasil[] = [$data['email'], $kode, $password ?? '(tidak diubah)'];
         }
 
-        $this->command->info('5 Fakultas users created successfully!');
-        $this->command->table(
-            ['Email', 'Fakultas', 'Password'],
-            collect($fakultasData)->map(fn($d, $k) => [$d['email'], $k, 'password123'])->values()->toArray()
-        );
+        $this->command?->table(['Email', 'Fakultas', 'Password'], $hasil);
     }
 }

@@ -90,6 +90,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Unit pemilik data untuk IKU yang diisi di tingkat universitas (IKU 5, 9, 11, 12, 13).
+     * Akun Tim biasanya tidak terikat fakultas, sehingga datanya milik 'universitas'.
+     */
+    public function getUnitIkuAttribute(): string
+    {
+        return $this->fakultas ?: 'universitas';
+    }
+
+    /**
      * Get fakultas data from database
      */
     public function getFakultasDataAttribute(): ?array

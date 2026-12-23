@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Iku10ZonaIntegritas extends Model
 {
-    use HasFactory, \App\Traits\EnforcesTriwulanLock;
+    use HasFactory, \App\Traits\EnforcesTriwulanLock, \App\Traits\MencatatAktivitas;
 
     protected $table = 'iku10_zona_integritas';
 

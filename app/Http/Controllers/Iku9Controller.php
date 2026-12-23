@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku9Request;
 use App\Models\Iku9Pendapatan;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku9Controller extends Controller
 {
+    use MengunggahLampiran;
+
     public function index(Request $request)
     {
         $tahunAkademik = $request->get('tahun', get_tahun_akademik());
         $triwulan = $request->get('triwulan');
-        $fakultas = auth()->user()->fakultas;
+        $fakultas = auth()->user()->unit_iku;
         
         $query = Iku9Pendapatan::where('tahun_akademik', $tahunAkademik)
             ->where('fakultas', $fakultas);
@@ -33,68 +36,28 @@ class Iku9Controller extends Controller
     public function create()
     {
         $tahunAkademik = get_tahun_akademik();
-        $fakultas = auth()->user()->fakultas;
+        $fakultas = auth()->user()->unit_iku;
 
         return view('iku9.create', compact('tahunAkademik'));
     }
 
-    private function validationRules()
+    public function store(Iku9Request $request)
     {
-        return [
-            'tahun_akademik'              => 'required|string',
-            'triwulan'                    => 'required|integer|between:1,4',
-            'total_pendapatan'            => 'required|numeric|min:0',
-            // IKU 9.1
-            'pendapatan_riset_inovasi'    => 'required|numeric|min:0',
-            'pendapatan_kerjasama_layanan' => 'required|numeric|min:0',
-            'pendapatan_usaha_bisnis'     => 'required|numeric|min:0',
-            // IKU 9.2
-            'total_aset'                  => 'required|numeric|min:0',
-            // IKU 9.3
-            'pendapatan_dipa_apbn'        => 'required|numeric|min:0',
-            // IKU 9.4
-            'pendapatan_industri'         => 'required|numeric|min:0',
-            // IKU 9.5
-            'dana_abadi'                  => 'required|numeric|min:0',
-            // IKU 9.6
-            'dana_masyarakat'             => 'required|numeric|min:0',
-            'alokasi_riset'               => 'required|numeric|min:0',
-            'alokasi_kompetensi_dosen'    => 'required|numeric|min:0',
-            'alokasi_laboratorium'        => 'required|numeric|min:0',
-            'keterangan'                  => 'nullable|string',
-            'lampiran'                    => 'nullable|array',
-            'lampiran.*'                  => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ];
-    }
+        $validated = $request->validated();
 
-    public function store(Request $request)
-    {
-        $rules = $this->validationRules();
-        $rules['lampiran'] = 'required|array';
-        $validated = $request->validate($rules);
-
-        $fakultas = auth()->user()->fakultas;
+        $fakultas = auth()->user()->unit_iku;
         $existing = Iku9Pendapatan::where('tahun_akademik', $validated['tahun_akademik'])
             ->where('triwulan', $validated['triwulan'])
             ->where('fakultas', $fakultas)->first();
 
         if ($existing) {
             return redirect()->route('user.iku9.edit', $existing->id)
-                ->with('warning', 'Data IKU 9 untuk tahun ini sudah ada.');
+                ->with('warning', 'Data IKU 9 untuk triwulan ini sudah ada.');
         }
 
         $validated['fakultas'] = $fakultas;
 
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU9', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) $links[] = $link;
-            }
-            if (!empty($links)) $validated['lampiran_link'] = $links;
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU9');
 
         Iku9Pendapatan::create($validated);
 
@@ -104,26 +67,16 @@ class Iku9Controller extends Controller
 
     public function edit(Iku9Pendapatan $iku9)
     {
-        if ($iku9->fakultas !== auth()->user()->fakultas) abort(403);
+        if ($iku9->fakultas !== auth()->user()->unit_iku) abort(403);
         return view('iku9.edit', compact('iku9'));
     }
 
-    public function update(Request $request, Iku9Pendapatan $iku9)
+    public function update(Iku9Request $request, Iku9Pendapatan $iku9)
     {
-        if ($iku9->fakultas !== auth()->user()->fakultas) abort(403);
-
-        $validated = $request->validate($this->validationRules());
+        $validated = $request->validated();
 
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku9->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU9', $fakultasNama, $validated['triwulan'] ?? $iku9->triwulan);
-                if ($link) $newLinks[] = $link;
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU9', $iku9->lampiran_link);
         }
 
         $iku9->update($validated);
@@ -134,7 +87,7 @@ class Iku9Controller extends Controller
 
     public function destroy(Iku9Pendapatan $iku9)
     {
-        if ($iku9->fakultas !== auth()->user()->fakultas) abort(403);
+        if ($iku9->fakultas !== auth()->user()->unit_iku) abort(403);
         $iku9->delete();
         return redirect()->route('user.iku9.index')
             ->with('success', 'Data IKU 9 berhasil dihapus.');

@@ -126,15 +126,6 @@ class AdminController extends Controller
             ];
         }
 
-        // Example logic for "Menunggu TTE PT" (can be tied to a Target table later)
-        $notifications[] = [
-            'type' => 'info',
-            'title' => "Penetapan Target $tahunAkademik",
-            'desc' => "Target IKU tahun $tahunAkademik sedang menunggu proses Tanda Tangan Elektronik Pimpinan Perguruan Tinggi.",
-            'action_label' => 'Manajemen Target',
-            'action_url' => route('admin.manajemen-target')
-        ];
-
         return view('admin.dashboard', compact('fakultasStats', 'totalUsers', 'totalActivities', 'tahunAkademik', 'triwulan', 'availableYears', 'yearlyComparison', 'notifications'));
     }
 
@@ -417,7 +408,6 @@ class AdminController extends Controller
         $availableYears = $this->getAvailableYears();
 
         // --- IKU 1: AEE per jenjang ---
-        // D1, D2, D3, D4, S1, S2, S3
         $iku1Data = Iku1Aee::where('tahun_akademik', $tahunAkademik)
             ->when($triwulan !== 'Semua', fn($q) => $q->where('triwulan', $triwulan))
             ->selectRaw('jenjang, SUM(jumlah_lulus_tepat_waktu) as lulus, SUM(total_mahasiswa_aktif) as total')
@@ -425,7 +415,10 @@ class AdminController extends Controller
             ->get()
             ->keyBy('jenjang');
 
-        $jenjangList = ['D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3'];
+        // Jenjang lain yang ada di data (mis. Sp-1) ikut ditampilkan supaya tidak hilang dari rekap
+        $jenjangList = collect(['D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3', 'Profesi'])
+            ->merge($iku1Data->keys())
+            ->unique();
         $iku1Rekap = [];
         foreach ($jenjangList as $j) {
             $data = $iku1Data->get($j);
@@ -507,16 +500,16 @@ class AdminController extends Controller
         ];
 
         // --- IKU 12: Kesejahteraan Dosen ---
-        $totalFakultas = \App\Models\Fakultas::count();
-        if($totalFakultas == 0) $totalFakultas = 5; // Default 5 jika belum ada di db master
+        // Diisi satu untuk universitas, jadi yang ditampilkan status dari triwulan terakhir yang terisi
         $iku12 = \App\Models\Iku12KesejahteraanDosen::where('tahun_akademik', $tahunAkademik)
             ->when($triwulan !== 'Semua', fn($q) => $q->where('triwulan', $triwulan))
-            ->where('status_validasi', true)
-            ->count();
+            ->orderByDesc('triwulan')
+            ->orderByDesc('id')
+            ->first();
         $iku12Rekap = [
-            'fakultas_valid' => $iku12,
-            'total_fakultas' => $totalFakultas,
-            'persen' => ($totalFakultas > 0) ? ($iku12 / $totalFakultas) * 100 : 0,
+            'status' => $iku12 ? ($iku12->status_validasi ? 'Terpenuhi' : 'Belum Terpenuhi') : 'Belum ada data',
+            'terpenuhi' => (bool) $iku12?->status_validasi,
+            'triwulan' => $iku12?->triwulan,
         ];
 
         // --- IKU 9: Pendapatan ---
@@ -640,15 +633,10 @@ class AdminController extends Controller
             ->first();
             
         // Hitung predikat SAKIP universitas
-        $avgSakip = $iku11Sum->avg_sakip ?? 0;
-        $predikatSakip = 'N/A';
-        foreach (\App\Models\Iku11TataKelola::PREDIKAT_SAKIP as $key => $config) {
-            if ($avgSakip >= $config['min'] && $avgSakip <= $config['max']) {
-                $predikatSakip = $config['label'];
-                break;
-            }
-        }
-        
+        $avgSakip = $iku11Sum->avg_sakip;
+        $kodePredikat = Iku11TataKelola::predikatUntuk($avgSakip);
+        $predikatSakip = $kodePredikat ? Iku11TataKelola::PREDIKAT_SAKIP[$kodePredikat]['label'] : 'Belum ada data';
+
         $wtpCount = $iku11Data->where('opini_audit', 'wtp')->count();
 
         $iku11Rekap = [

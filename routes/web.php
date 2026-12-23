@@ -98,10 +98,15 @@ Route::middleware(['auth'])->prefix('user')->name('user.')->group(function () {
         Route::resource('iku13', \App\Http\Controllers\Iku13Controller::class)->middleware(['store' => 'drive.connected', 'update' => 'drive.connected']);
     });
 
+    // Rekap IKU manual tidak punya pemilik, jadi hanya admin yang boleh mengubahnya
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('iku', RekapIkuController::class)->except(['index', 'show']);
+    });
+
     Route::middleware('role:user,TimKerjaSama,TimKeuangan,TimPerencanaan')->group(function () {
         // General IKU routes
         Route::get('/iku/filter', [RekapIkuController::class, 'filter'])->name('iku.filter');
-        Route::resource('iku', RekapIkuController::class);
+        Route::resource('iku', RekapIkuController::class)->only(['index', 'show']);
 
         Route::get('/drive/connect', [GoogleDriveOauthController::class, 'redirectToGoogle'])->name('drive.connect');
         Route::post('/drive/disconnect', [GoogleDriveOauthController::class, 'disconnect'])->name('drive.disconnect');

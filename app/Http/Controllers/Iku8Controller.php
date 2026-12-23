@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku8Request;
 use App\Models\Iku8SdmKebijakan;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku8Controller extends Controller
 {
+    use MengunggahLampiran;
+
     public function index(Request $request)
     {
         $tahunAkademik = $request->get('tahun', get_tahun_akademik());
@@ -47,42 +50,13 @@ class Iku8Controller extends Controller
     public function create()
     {
         $tahunAkademik = get_tahun_akademik();
-        $fakultas = auth()->user()->fakultas;
-        $existing = Iku8SdmKebijakan::where('tahun_akademik', $tahunAkademik)
-            ->where('fakultas', $fakultas)
-            ->first();
-
-        if ($existing) {
-            return redirect()->route('user.iku8.edit', $existing->id)
-                ->with('warning', 'Data IKU 8 untuk tahun ini sudah ada. Silakan edit data yang sudah ada.');
-        }
 
         return view('iku8.create', compact('tahunAkademik'));
     }
 
-    public function store(Request $request)
+    public function store(Iku8Request $request)
     {
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'total_sdm' => 'required|integer|min:1',
-            'tim_penyusun' => 'required|integer|min:0',
-            'narasumber' => 'required|integer|min:0',
-            'kontributor_regulasi' => 'required|integer|min:0',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'required|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
-
-        // Validate sum of keterlibatan fields doesn't exceed total SDM
-        $totalKeterlibatan = $validated['tim_penyusun'] + $validated['narasumber'] + 
-                             $validated['kontributor_regulasi'];
-        
-        if ($totalKeterlibatan > $validated['total_sdm']) {
-            return back()->withInput()->withErrors([
-                'total_sdm' => 'Total yang terlibat (' . $totalKeterlibatan . ') tidak boleh melebihi total SDM (' . $validated['total_sdm'] . ').'
-            ]);
-        }
+        $validated = $request->validated();
 
         $fakultas = auth()->user()->fakultas;
         $validated['fakultas'] = $fakultas;
@@ -95,24 +69,10 @@ class Iku8Controller extends Controller
 
         if ($existing) {
             return redirect()->route('user.iku8.edit', $existing->id)
-                ->with('warning', 'Data IKU 8 untuk tahun ini sudah ada. Silakan edit data yang sudah ada.');
+                ->with('warning', 'Data IKU 8 untuk triwulan ini sudah ada. Silakan edit data yang sudah ada.');
         }
 
-        // Upload lampiran to Google Drive (folder per fakultas)
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU8', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) {
-                    $links[] = $link;
-                }
-            }
-            if (!empty($links)) {
-                $validated['lampiran_link'] = $links;
-            }
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU8');
 
         Iku8SdmKebijakan::create($validated);
 
@@ -129,37 +89,12 @@ class Iku8Controller extends Controller
         return view('iku8.edit', compact('iku8'));
     }
 
-    public function update(Request $request, Iku8SdmKebijakan $iku8)
+    public function update(Iku8Request $request, Iku8SdmKebijakan $iku8)
     {
-        if ($iku8->fakultas !== auth()->user()->fakultas) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'total_sdm' => 'required|integer|min:1',
-            'tim_penyusun' => 'required|integer|min:0',
-            'narasumber' => 'required|integer|min:0',
-            'kontributor_regulasi' => 'required|integer|min:0',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'nullable|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
-
-        // Upload lampiran to Google Drive (folder per fakultas)
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku8->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU8', $fakultasNama, $validated['triwulan'] ?? $iku8->triwulan);
-                if ($link) {
-                    $newLinks[] = $link;
-                }
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU8', $iku8->lampiran_link);
         }
 
         $iku8->update($validated);

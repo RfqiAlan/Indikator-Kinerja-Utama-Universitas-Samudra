@@ -69,28 +69,20 @@ if (!function_exists('get_tahun_akademik')) {
      */
     function get_tahun_akademik(): string
     {
-        return (string) date('Y');
+        return (string) now()->year;
     }
 }
 
 if (!function_exists('get_tahun_akademik_list')) {
     /**
-     * Get list of available tahun options.
-     * 
-     * CARA MENAMBAH TAHUN BARU:
-     * Tambahkan tahun baru ke array $allYears di bawah ini.
-     * Contoh: untuk menambah 2027, ubah menjadi ['2023', '2024', '2025', '2026', '2027']
-     *
-     * CARA MENYEMBUNYIKAN TAHUN:
-     * Tambahkan tahun yang ingin disembunyikan ke fungsi get_hidden_tahun_list() di bawah.
+     * Get list of available tahun options: dari 2023 sampai tahun berjalan (terbaru di atas).
+     * Untuk menyembunyikan tahun tertentu, lihat get_hidden_tahun_list().
      *
      * @return array
      */
     function get_tahun_akademik_list(): array
     {
-        // === DAFTAR SEMUA TAHUN YANG TERSEDIA ===
-        // Tambahkan tahun baru di sini (urutan dari terbaru ke terlama)
-        $allYears = ['2026', '2025', '2024', '2023'];
+        $allYears = array_map('strval', range((int) get_tahun_akademik(), 2023));
 
         // Filter out hidden years
         $hiddenYears = get_hidden_tahun_list();

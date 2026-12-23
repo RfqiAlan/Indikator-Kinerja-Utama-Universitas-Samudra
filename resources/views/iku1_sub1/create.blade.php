@@ -30,10 +30,10 @@
                             <label class="block text-sm font-medium text-slate-700 mb-1">Triwulan <span class="text-rose-500">*</span></label>
                             <select name="triwulan" class="w-full rounded-lg border-slate-300 focus:ring-blue-500" required>
                                 <option value="">-- Pilih --</option>
-                                <option value="1">Triwulan 1</option>
-                                <option value="2">Triwulan 2</option>
-                                <option value="3">Triwulan 3</option>
-                                <option value="4">Triwulan 4</option>
+                                <option value="1" {{ old('triwulan') == 1 ? 'selected' : '' }}>Triwulan 1</option>
+                                <option value="2" {{ old('triwulan') == 2 ? 'selected' : '' }}>Triwulan 2</option>
+                                <option value="3" {{ old('triwulan') == 3 ? 'selected' : '' }}>Triwulan 3</option>
+                                <option value="4" {{ old('triwulan') == 4 ? 'selected' : '' }}>Triwulan 4</option>
                             </select>
                         </div>
                     </div>
@@ -91,10 +91,10 @@
         <script>
             function formIku1Sub1() {
                 return {
-                    totalMahasiswa: 0,
-                    mhsS2: 0,
-                    mhsS3: 0,
-                    mhsInternasional: 0,
+                    totalMahasiswa: {{ (int) old('total_mahasiswa_aktif', 0) }},
+                    mhsS2: {{ (int) old('mahasiswa_aktif_s2', 0) }},
+                    mhsS3: {{ (int) old('mahasiswa_aktif_s3', 0) }},
+                    mhsInternasional: {{ (int) old('mahasiswa_internasional', 0) }},
                     get persentaseS2() { if (this.totalMahasiswa <= 0) return 0; return (this.mhsS2 / this.totalMahasiswa) * 100; },
                     get persentaseS2S3() { if (this.totalMahasiswa <= 0) return 0; return ((this.mhsS2 + this.mhsS3) / this.totalMahasiswa) * 100; },
                     get persentaseS3() { if (this.totalMahasiswa <= 0) return 0; return (this.mhsS3 / this.totalMahasiswa) * 100; },

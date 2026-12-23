@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Iku12KesejahteraanDosen extends Model
 {
+    use \App\Traits\EnforcesTriwulanLock, \App\Traits\MencatatAktivitas;
+
     protected $table = 'iku12_kesejahteraan_dosen';
 
     protected $fillable = [

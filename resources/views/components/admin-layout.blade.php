@@ -87,11 +87,13 @@
                         @if($activePage === 'dashboard') <div class="badge-dot"></div> @endif
                     </a>
 
+                    @if(config('iku.tampilkan_halaman_contoh'))
                     <a href="{{ route('admin.dashboard-eksekutif') }}" class="sidebar-item {{ $activePage === 'dashboard-eksekutif' ? 'active' : '' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
                         Dashboard Pimpinan
                         @if($activePage === 'dashboard-eksekutif') <div class="badge-dot"></div> @endif
                     </a>
+                    @endif
 
                     <a href="{{ route('admin.rekap-universitas') }}" class="sidebar-item {{ $activePage === 'rekap-universitas' ? 'active' : '' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>
@@ -99,29 +101,37 @@
                         @if($activePage === 'rekap-universitas') <div class="badge-dot"></div> @endif
                     </a>
 
+                    @if(config('iku.tampilkan_halaman_contoh'))
                     <a href="{{ route('admin.manajemen-target') }}" class="sidebar-item {{ $activePage === 'target' ? 'active' : '' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                         Manajemen Target
                         @if($activePage === 'target') <div class="badge-dot"></div> @endif
                     </a>
+                    @endif
 
+                    @if(config('iku.tampilkan_halaman_contoh'))
                     <a href="{{ route('admin.capaian-kinerja') }}" class="sidebar-item {{ $activePage === 'capaian' ? 'active' : '' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                         Capaian Kinerja
                         @if($activePage === 'capaian') <div class="badge-dot"></div> @endif
                     </a>
+                    @endif
 
+                    @if(config('iku.tampilkan_halaman_contoh'))
                     <a href="{{ route('admin.verifikasi') }}" class="sidebar-item {{ $activePage === 'verifikasi' ? 'active' : '' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         Verifikasi Laporan
                         @if($activePage === 'verifikasi') <div class="badge-dot"></div> @endif
                     </a>
+                    @endif
 
+                    @if(config('iku.tampilkan_halaman_contoh'))
                     <a href="{{ route('admin.arsip-laporan') }}" class="sidebar-item {{ $activePage === 'arsip' ? 'active' : '' }}">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
                         Arsip Laporan
                         @if($activePage === 'arsip') <div class="badge-dot"></div> @endif
                     </a>
+                    @endif
                     
 
 
@@ -221,6 +231,12 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </div>
                     {{ session('error') }}
+                </div>
+            @endif
+
+            @if(in_array($activePage, config('iku.halaman_contoh')))
+                <div class="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-medium">
+                    Halaman ini masih berisi angka contoh, bukan data asli. Jangan dipakai untuk laporan. Data asli ada di menu Analitik Capaian.
                 </div>
             @endif
 

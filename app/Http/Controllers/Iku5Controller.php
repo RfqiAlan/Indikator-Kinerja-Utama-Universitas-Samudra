@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MengunggahLampiran;
+use App\Http\Requests\Iku\Iku5Request;
 use App\Models\Iku5LuaranKerjasama;
-use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 
 class Iku5Controller extends Controller
 {
+    use MengunggahLampiran;
+
     public function index(Request $request)
     {
         $tahunAkademik = $request->get('tahun', get_tahun_akademik());
         $triwulan = $request->get('triwulan');
-        $fakultas = auth()->user()->fakultas;
+        $fakultas = auth()->user()->unit_iku;
         
         $data = Iku5LuaranKerjasama::where('tahun_akademik', $tahunAkademik)
             ->where('fakultas', $fakultas)->when($triwulan && $triwulan !== 'Semua', function($q) use ($triwulan) { return $q->where('triwulan', $triwulan); })->get();
@@ -47,34 +50,15 @@ class Iku5Controller extends Controller
     public function create()
     {
         $tahunAkademik = get_tahun_akademik();
-        $fakultas = auth()->user()->fakultas;
-        $existing = Iku5LuaranKerjasama::where('tahun_akademik', $tahunAkademik)
-            ->where('fakultas', $fakultas)
-            ->first();
-
-        if ($existing) {
-            return redirect()->route('user.iku5.edit', $existing->id)
-                ->with('warning', 'Data IKU 5 untuk tahun ini sudah ada. Silakan edit data yang sudah ada.');
-        }
 
         return view('iku5.create', compact('tahunAkademik'));
     }
 
-    public function store(Request $request)
+    public function store(Iku5Request $request)
     {
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'total_kerjasama_pt' => 'required|integer|min:1',
-            'karya_tulis_ilmiah' => 'required|integer|min:0',
-            'karya_terapan' => 'required|integer|min:0',
-            'karya_seni' => 'required|integer|min:0',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'required|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
+        $validated = $request->validated();
 
-        $fakultas = auth()->user()->fakultas;
+        $fakultas = auth()->user()->unit_iku;
         $validated['fakultas'] = $fakultas;
 
         // Check for duplicate
@@ -85,24 +69,10 @@ class Iku5Controller extends Controller
 
         if ($existing) {
             return redirect()->route('user.iku5.edit', $existing->id)
-                ->with('warning', 'Data IKU 5 untuk tahun ini sudah ada. Silakan edit data yang sudah ada.');
+                ->with('warning', 'Data IKU 5 untuk triwulan ini sudah ada. Silakan edit data yang sudah ada.');
         }
 
-        // Upload lampiran to Google Drive (folder per fakultas)
-        if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $links = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU5', $fakultasNama, $validated['triwulan'] ?? null);
-                if ($link) {
-                    $links[] = $link;
-                }
-            }
-            if (!empty($links)) {
-                $validated['lampiran_link'] = $links;
-            }
-        }
+        $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU5');
 
         Iku5LuaranKerjasama::create($validated);
 
@@ -112,44 +82,19 @@ class Iku5Controller extends Controller
 
     public function edit(Iku5LuaranKerjasama $iku5)
     {
-        if ($iku5->fakultas !== auth()->user()->fakultas) {
+        if ($iku5->fakultas !== auth()->user()->unit_iku) {
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }
 
         return view('iku5.edit', compact('iku5'));
     }
 
-    public function update(Request $request, Iku5LuaranKerjasama $iku5)
+    public function update(Iku5Request $request, Iku5LuaranKerjasama $iku5)
     {
-        if ($iku5->fakultas !== auth()->user()->fakultas) {
-            abort(403, 'Anda tidak memiliki akses ke data ini.');
-        }
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'tahun_akademik' => 'required|string',
-            'triwulan' => 'required|integer|between:1,4',
-            'total_kerjasama_pt' => 'required|integer|min:1',
-            'karya_tulis_ilmiah' => 'required|integer|min:0',
-            'karya_terapan' => 'required|integer|min:0',
-            'karya_seni' => 'required|integer|min:0',
-            'keterangan' => 'nullable|string',
-            'lampiran' => 'nullable|array',
-            'lampiran.*' => 'file|mimes:pdf,jpg,jpeg,png,doc,docx,rar,zip|max:51200',
-        ]);
-
-        // Upload lampiran to Google Drive (folder per fakultas)
         if ($request->hasFile('lampiran')) {
-            $driveService = new GoogleDriveService();
-            $fakultasNama = auth()->user()->fakultas_nama ?? 'Umum';
-            $existingLinks = $iku5->lampiran_link ?? [];
-            $newLinks = [];
-            foreach ($request->file('lampiran') as $file) {
-                $link = $driveService->upload($file, 'IKU5', $fakultasNama, $validated['triwulan'] ?? $iku5->triwulan);
-                if ($link) {
-                    $newLinks[] = $link;
-                }
-            }
-            $validated['lampiran_link'] = array_merge($existingLinks, $newLinks);
+            $validated['lampiran_link'] = $this->unggahLampiran($request, 'IKU5', $iku5->lampiran_link);
         }
 
         $iku5->update($validated);
@@ -160,7 +105,7 @@ class Iku5Controller extends Controller
 
     public function destroy(Iku5LuaranKerjasama $iku5)
     {
-        if ($iku5->fakultas !== auth()->user()->fakultas) {
+        if ($iku5->fakultas !== auth()->user()->unit_iku) {
             abort(403, 'Anda tidak memiliki akses ke data ini.');
         }
 

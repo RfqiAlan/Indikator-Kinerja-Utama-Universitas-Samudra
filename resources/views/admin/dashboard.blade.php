@@ -50,7 +50,9 @@
                     <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                     PEMBERITAHUAN
                 </h3>
-                <span class="text-xs font-bold text-rose-500 bg-rose-50 px-2 py-1 rounded-md">4 perlu tindak lanjut</span>
+                @if(count($notifications) > 0)
+                    <span class="text-xs font-bold text-rose-500 bg-rose-50 px-2 py-1 rounded-md">{{ count($notifications) }} perlu tindak lanjut</span>
+                @endif
             </div>
 
             <div class="space-y-3">
@@ -88,68 +90,6 @@
             </div>
         </div>
 
-        <!-- Progress Tracker -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-            <div class="flex items-center justify-between mb-8">
-                <h3 class="text-xs font-bold text-slate-400 flex items-center gap-2 uppercase tracking-widest">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" /></svg>
-                    PROGRES PENETAPAN TARGET {{ $tahunAkademik }}
-                </h3>
-                <span class="text-xs font-bold text-amber-500">Menunggu TTE PT</span>
-            </div>
-
-            <div class="relative max-w-4xl mx-auto mb-2">
-                <!-- Track Line -->
-                <div class="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -translate-y-1/2 rounded-full z-0"></div>
-                <!-- Active Line (Up to step 3) -->
-                <div class="absolute top-1/2 left-0 w-2/5 h-1 bg-sky-500 -translate-y-1/2 rounded-full z-0"></div>
-
-                <div class="relative z-10 flex justify-between">
-                    <!-- Step 1 -->
-                    <div class="flex flex-col items-center">
-                        <div class="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center mb-2 shadow-[0_0_0_4px_white]">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        </div>
-                        <span class="text-[10px] font-bold text-sky-600 uppercase tracking-wider">PENGAJUAN</span>
-                    </div>
-                    <!-- Step 2 -->
-                    <div class="flex flex-col items-center">
-                        <div class="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center mb-2 shadow-[0_0_0_4px_white]">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        </div>
-                        <span class="text-[10px] font-bold text-sky-600 uppercase tracking-wider">APPROVAL</span>
-                    </div>
-                    <!-- Step 3 (Current) -->
-                    <div class="flex flex-col items-center">
-                        <div class="w-8 h-8 rounded-full bg-white border-2 border-slate-300 text-slate-500 flex items-center justify-center mb-2 shadow-[0_0_0_4px_white]">
-                            <span class="text-xs font-bold">3</span>
-                        </div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TTE PT</span>
-                    </div>
-                    <!-- Step 4 -->
-                    <div class="flex flex-col items-center">
-                        <div class="w-8 h-8 rounded-full bg-white border-2 border-slate-200 text-slate-400 flex items-center justify-center mb-2 shadow-[0_0_0_4px_white]">
-                            <span class="text-xs font-bold">4</span>
-                        </div>
-                        <span class="text-[10px] font-bold text-slate-300 uppercase tracking-wider">VERIFIED TTE</span>
-                    </div>
-                    <!-- Step 5 -->
-                    <div class="flex flex-col items-center">
-                        <div class="w-8 h-8 rounded-full bg-white border-2 border-slate-200 text-slate-400 flex items-center justify-center mb-2 shadow-[0_0_0_4px_white]">
-                            <span class="text-xs font-bold">5</span>
-                        </div>
-                        <span class="text-[10px] font-bold text-slate-300 uppercase tracking-wider">TTE MENTRI</span>
-                    </div>
-                    <!-- Step 6 -->
-                    <div class="flex flex-col items-center">
-                        <div class="w-8 h-8 rounded-full bg-white border-2 border-slate-200 text-slate-400 flex items-center justify-center mb-2 shadow-[0_0_0_4px_white]">
-                            <span class="text-xs font-bold">6</span>
-                        </div>
-                        <span class="text-[10px] font-bold text-slate-300 uppercase tracking-wider">SELESAI</span>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- Stats Cards -->

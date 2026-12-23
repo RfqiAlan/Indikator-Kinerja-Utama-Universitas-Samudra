@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Iku11TataKelola extends Model
 {
-    use HasFactory, \App\Traits\EnforcesTriwulanLock;
+    use HasFactory, \App\Traits\EnforcesTriwulanLock, \App\Traits\MencatatAktivitas;
 
     protected $table = 'iku11_tata_kelola';
 
@@ -78,16 +78,28 @@ class Iku11TataKelola extends Model
         });
     }
 
-    public function calculatePredikatSakip()
+    /**
+     * Kode predikat untuk sebuah nilai SAKIP, atau null bila nilainya belum ada.
+     * PREDIKAT_SAKIP terurut dari nilai tertinggi, jadi cukup dibandingkan dengan batas bawah.
+     */
+    public static function predikatUntuk(float|string|null $nilai): ?string
     {
-        if ($this->nilai_sakip !== null) {
-            foreach (self::PREDIKAT_SAKIP as $key => $config) {
-                if ($this->nilai_sakip >= $config['min'] && $this->nilai_sakip <= $config['max']) {
-                    $this->predikat_sakip = $key;
-                    break;
-                }
+        if ($nilai === null) {
+            return null;
+        }
+
+        foreach (self::PREDIKAT_SAKIP as $key => $config) {
+            if ($nilai >= $config['min']) {
+                return $key;
             }
         }
+
+        return null;
+    }
+
+    public function calculatePredikatSakip()
+    {
+        $this->predikat_sakip = self::predikatUntuk($this->nilai_sakip);
     }
 
     public function calculateTotalPelanggaran()

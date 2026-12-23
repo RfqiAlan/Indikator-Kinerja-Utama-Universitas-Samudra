@@ -30,10 +30,10 @@
                             <label class="block text-sm font-medium text-slate-700 mb-1">Triwulan <span class="text-rose-500">*</span></label>
                             <select name="triwulan" class="w-full rounded-lg border-slate-300 focus:ring-blue-500" required>
                                 <option value="">-- Pilih --</option>
-                                <option value="1">Triwulan 1</option>
-                                <option value="2">Triwulan 2</option>
-                                <option value="3">Triwulan 3</option>
-                                <option value="4">Triwulan 4</option>
+                                <option value="1" {{ old('triwulan') == 1 ? 'selected' : '' }}>Triwulan 1</option>
+                                <option value="2" {{ old('triwulan') == 2 ? 'selected' : '' }}>Triwulan 2</option>
+                                <option value="3" {{ old('triwulan') == 3 ? 'selected' : '' }}>Triwulan 3</option>
+                                <option value="4" {{ old('triwulan') == 4 ? 'selected' : '' }}>Triwulan 4</option>
                             </select>
                         </div>
                         <div>
@@ -98,8 +98,8 @@
                 const aeeIdealMap = {'D3': 33, 'D4': 25, 'S1': 25, 'S2': 50, 'S3': 33, 'Profesi': 50, 'Sp-1': 50};
                 return {
                     selectedProdi: '{{ old("program_studi", "") }}',
-                    totalMahasiswa: 0,
-                    lulusTepat: 0,
+                    totalMahasiswa: {{ (int) old('total_mahasiswa_aktif', 0) }},
+                    lulusTepat: {{ (int) old('jumlah_lulus_tepat_waktu', 0) }},
                     get currentJenjang() { return prodiData[this.selectedProdi]?.jenjang || '-'; },
                     get aeeIdeal() { return aeeIdealMap[this.currentJenjang] || 25; },
                     get aee() { if (this.totalMahasiswa <= 0) return 0; return (this.lulusTepat / this.totalMahasiswa) * 100; }

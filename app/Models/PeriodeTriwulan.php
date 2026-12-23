@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class PeriodeTriwulan extends Model
 {
@@ -43,5 +44,27 @@ class PeriodeTriwulan extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Pesan standar saat triwulan sudah ditutup.
+     */
+    public static function pesanTerkunci($tahun, $tw, string $aksi = 'melakukan perubahan data'): string
+    {
+        return "Triwulan {$tw} tahun {$tahun} sudah ditutup (dikunci) oleh Admin. Anda tidak dapat {$aksi}.";
+    }
+
+    /**
+     * Hentikan proses bila triwulan sudah ditutup.
+     *
+     * @throws ValidationException
+     */
+    public static function pastikanTerbuka($tahun, $tw, string $aksi = 'melakukan perubahan data'): void
+    {
+        if ($tahun && $tw && !self::isOpen($tahun, $tw)) {
+            throw ValidationException::withMessages([
+                'triwulan' => self::pesanTerkunci($tahun, $tw, $aksi),
+            ]);
+        }
     }
 }
